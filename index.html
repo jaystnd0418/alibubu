@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surprise para sa Pinakamaganda!</title>
+    <style>
+        :root {
+            --primary: #d81b60;
+            --secondary: #ff4081;
+            --bg: #ffebee;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%; width: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            overflow-x: hidden;
+        }
+
+        /* Floating Bubbles Background */
+        .bubble {
+            position: absolute; bottom: -100px;
+            background: rgba(255, 182, 193, 0.3);
+            border-radius: 50%;
+            animation: float 15s infinite ease-in;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Entry Overlay */
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--primary); display: flex; justify-content: center;
+            align-items: center; z-index: 1000; transition: opacity 1s ease-out, visibility 1s;
+        }
+
+        .login-box {
+            background: white; padding: 30px; border-radius: 20px;
+            text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            width: 85%; max-width: 320px; position: relative;
+        }
+
+        input[type="text"] {
+            padding: 12px; width: 90%; border: 2px solid var(--secondary);
+            border-radius: 10px; font-size: 1rem; margin-bottom: 15px;
+            outline: none; text-align: center;
+        }
+
+        /* Hanging Pages */
+        .hanging-container {
+            display: none; flex-direction: column; justify-content: center;
+            align-items: center; min-height: 100vh; padding: 20px;
+            transition: opacity 0.8s; position: relative; z-index: 10;
+        }
+
+        .letter-page {
+            background: #fff; padding: 40px 30px; width: 90%; max-width: 400px;
+            border-radius: 10px; box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center; position: relative; border-top: 15px solid var(--secondary);
+            animation: swing 3s ease-in-out infinite alternate; transform-origin: top center;
+            display: none;
+        }
+
+        @keyframes swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+        /* Final Container */
+        .container {
+            display: none; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 20px; opacity: 0;
+            transform: scale(0.8); transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; z-index: 10;
+        }
+
+        .container.show { opacity: 1; transform: scale(1); }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.95); padding: 25px; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 600px; text-align: center;
+        }
+
+        /* Photo Grid & Zoom Feature */
+        .photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 15px; }
+        
+        .photo-grid img {
+            width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 15px;
+            border: 4px solid white; cursor: pointer; transition: transform 0.4s;
+        }
+
+        .photo-grid img:active { transform: scale(1.5); z-index: 100; position: relative; }
+
+        .counter { 
+            background: var(--primary); color: white; padding: 10px 20px; 
+            border-radius: 50px; display: inline-block; margin-top: 10px; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            color: white; border: none; padding: 15px 35px; font-size: 18px;
+            border-radius: 50px; cursor: pointer; margin-top: 15px;
+        }
+
+        .falling { position: absolute; pointer-events: none; animation: fall linear forwards; z-index: 50; }
+        @keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <audio id="myAudio" loop><source src="music.mp3" type="audio/mpeg"></audio>
+
+    <div id="overlay">
+        <div class="login-box">
+            <h2 style="color: var(--primary);">BABY, IKAW BA 'YAN? 🤔</h2>
+            <p>Pangalan muna bago ang surprise. Baka hindi ikaw 'to eh!</p>
+            <input type="text" id="userName" placeholder="Sino 'to?">
+            <br>
+            <button class="btn" onclick="checkName()">Patingin nga!? ❤️</button>
+        </div>
+    </div>
+
+    <div class="hanging-container" id="hangingContainer">
+        <div class="letter-page" id="page1" style="display: block;">
+            <h2 id="title1"></h2>
+            <p id="text1"></p>
+            <button class="btn" id="btn1" style="display:none" onclick="nextPage(1)">Sus, weh? ➔</button>
+        </div>
+        <div class="letter-page" id="page2">
+            <h2 id="title2"></h2>
+            <p id="text2"></p>
+            <button class="btn" id="btn2" style="display:none" onclick="nextPage(2)">Ayieee, next na! ➔</button>
+        </div>
+        <div class="letter-page" id="page3">
+            <h2 id="title3"></h2>
+            <p id="text3"></p>
+            <button class="btn" id="btn3" style="display:none" onclick="showFinalSurprise()">Eto na yung Surprise! 🌹</button>
+        </div>
+    </div>
+
+    <div class="container" id="finalContainer">
+        <div class="content-card">
+            <div class="photo-grid">
+                <img src="IMG_9617.JPG" alt="Us 1">
+                <img src="IMG_4487.jpg" alt="Us 2">
+                <img src="IMG_7962.jpg" alt="Us 3">
+                <img src="IMG_9623.jpg" alt="Us 4">
+            </div>
+            <div class="counter" id="daysTogether">Calculating...</div>
+            <h1 style="color: var(--primary);">Happy Heart's Day, Ali ko!!! ❤️<br>I Love You Forever! 🌹🌸</h1>
+            <p style="font-size: 0.8rem; color: #888;">(Tip: Tap photos to zoom!)</p>
+        </div>
+    </div>
+
+    <script>
+        const audio = document.getElementById("myAudio");
+
+        // BUBBLE GENERATOR
+        function createBubbles() {
+            const container = document.body;
+            for(let i=0; i<15; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                const size = Math.random() * 60 + 20 + 'px';
+                b.style.width = size; b.style.height = size;
+                b.style.left = Math.random() * 100 + 'vw';
+                b.style.animationDelay = Math.random() * 8 + 's';
+                container.appendChild(b);
+            }
+        }
+        createBubbles();
+
+        // TYPING EFFECT
+        function typeWriter(elementId, text, speed, callback) {
+            let i = 0;
+            const el = document.getElementById(elementId);
+            el.innerHTML = "";
+            function type() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                } else if (callback) { callback(); }
+            }
+            type();
+        }
+
+        function checkName() {
+            const nameInput = document.getElementById('userName').value.trim().toLowerCase();
+            if (nameInput === "aira") {
+                audio.play().catch(e => console.log(e));
+                document.getElementById('overlay').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('overlay').style.visibility = 'hidden';
+                    document.getElementById('hangingContainer').style.display = 'flex';
+                    startPage(1);
+                }, 1000);
+            } else { alert("Para kay Aira lang 'to! 😤"); }
+        }
+
+        function startPage(num) {
+            const content = [
+                {t: "Wait lang...", p: "Alam mo bang lab na lab kita?? ❤️"},
+                {t: "Totoo nga!", p: "Kahit minsan lagi kang galit at masungit, ikaw pa rin ang alibubu ko. 😍"},
+                {t: "Huling hirit...", p: "Handa ka na ba? Baka kiligin ka nang sobra ah! 🌹"}
+            ];
+            typeWriter("title"+num, content[num-1].t, 100, () => {
+                typeWriter("text"+num, content[num-1].p, 50, () => {
+                    document.getElementById("btn"+num).style.display = "inline-block";
+                });
+            });
+        }
+
+        function nextPage(current) {
+            document.getElementById('page' + current).style.display = 'none';
+            document.getElementById('page' + (current + 1)).style.display = 'block';
+            startPage(current + 1);
+        }
+
+        // ANNIVERSARY COUNTER (Updated to Feb 3, 2023)
+        function updateCounter() {
+            const startDate = new Date("2023-02-03"); 
+            const today = new Date();
+            const diffTime = Math.abs(today - startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            document.getElementById("daysTogether").innerHTML = diffDays + " Days of Loving You ❤️";
+        }
+
+        function showFinalSurprise() {
+            document.getElementById('hangingContainer').style.display = 'none';
+            const final = document.getElementById('finalContainer');
+            final.style.display = 'flex';
+            updateCounter();
+            setTimeout(() => {
+                final.classList.add('show');
+                setInterval(createFallingElement, 150);
+            }, 100);
+        }
+
+        function createFallingElement() {
+            const elements = ['❤️', '🌹', '🌸', '💕', '🌷'];
+            const el = document.createElement('div');
+            el.className = 'falling';
+            el.innerHTML = elements[Math.floor(Math.random() * elements.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.top = '-5vh';
+            el.style.animationDuration = Math.random() * 3 + 3 + 's';
+            el.style.fontSize = Math.random() * 20 + 15 + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 6000);
+        }
+    </script>
+</body>
+</html>
